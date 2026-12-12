@@ -1,28 +1,25 @@
-# AI test Review
+
 import os
 from github import Auth, Github
 from google import genai
 
-# جلب المفاتيح من متغيرات البيئة بأمان
 GITHUB_TOKEN = os.getenv("GITHUB_TOKEN")
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY")
 REPO_NAME = os.getenv("GITHUB_REPOSITORY", "Omargayte/AI-PR-Reviewer-")
 
 
 def get_pr_diff(pr):
-    """استخراج التغييرات البرمجية (Diff) لكل ملف تم تعديله في الـ PR"""
     files = pr.get_files()
-    diff_text = ""
+    diff_parts = []
     for file in files:
-        diff_text += f"\n--- File: {file.filename} ({file.status}) ---\n"
         if file.patch:
-            diff_text += file.patch + "\n"
-    return diff_text
+            diff_parts.append(f"File: {file.filename}\n{file.patch}")
+    return "\n\n".join(diff_parts)
 
 
-def review_code_with_gemini(client, pr_title, pr_body, diff_text):
-    """إرسال التغييرات إلى Gemini لتحليلها وكتابة مراجعة احترافية"""
+def review_code_with_gemini(client, title, body, diff_text):
     prompt = f"""
+
     أنت مهندس برمجيات خبير ومراجع أكواد (Senior Code Reviewer).
     قم بمراجعة التغييرات البرمجية (Pull Request) التالية بدقة واحترافية باللغة العربية (مع إبقاء المصطلحات البرمجية بالإنجليزية).
     
@@ -84,4 +81,17 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    
+أنت مهندس برمجيات خبير ومراجع أكواد (Senior Code Reviewer).
+راجع التعديلات البرمجية التالية في هذا الـ Pull Request وقدّم مراجعة واضحة ومختصرة باللغة العربية تتضمن:
+1. ملخص سريع للتغييرات.
+2. أي أخطاء برمجية أو ثغرات أمنية أو مشاكل محتملة في الأداء.
+3. اقتراحات عملية لتحسين جودة الكود (إن وجدت).
+
+عنوان الـ PR: {title}
+وصف الـ PR: {body or "لا يوجد وصف"}
+
+التغييرات البرمجية (Diff):
+```diff
+{diff_text}
+
