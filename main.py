@@ -1,86 +1,30 @@
-import os
-from github import Auth, Github
-from google import genai
+name: AI PR Reviewer
 
-# جلب المفاتيح من متغيرات البيئة بأمان
-GITHUB_TOKEN = os.getenv("GITHUB_TOKEN")
-GEMINI_API_KEY = os.getenv("GEMINI_API_KEY")
-REPO_NAME = os.getenv("GITHUB_REPOSITORY", "Omargayte/AI-PR-Reviewer-")
+on:
+  pull_request:
+    types: [opened, synchronize]
 
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
 
-def get_pr_diff(pr):
-    """استخراج التغييرات البرمجية (Diff) لكل ملف تم تعديله في الـ PR"""
-    files = pr.get_files()
-    diff_text = ""
-    for file in files:
-        diff_text += f"\n--- File: {file.filename} ({file.status}) ---\n"
-        if file.patch:
-            diff_text += file.patch + "\n"
-    return diff_text
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
 
+      - name: Install dependencies
+        run: |
+          pip install PyGithub google-genai
 
-def review_code_with_gemini(client, pr_title, pr_body, diff_text):
-    """إرسال التغييرات إلى Gemini لتحليلها وكتابة مراجعة احترافية"""
-    prompt = f"""
-    أنت مهندس برمجيات خبير ومراجع أكواد (Senior Code Reviewer).
-    قم بمراجعة التغييرات البرمجية (Pull Request) التالية بدقة واحترافية باللغة العربية (مع إبقاء المصطلحات البرمجية بالإنجليزية).
-    
-    عنوان الـ PR: {pr_title}
-    وصف الـ PR: {pr_body or "لا يوجد وصف"}
-    
-    التغييرات البرمجية (Code Diff):
-    {diff_text}
-    
-    المطلوب في المراجعة:
-    1. ملخص سريع لما يفعله هذا التعديل.
-    2. اكتشاف أي أخطاء برمجية (Bugs) أو ثغرات أمنية محتملة.
-    3. اقتراحات لتحسين جودة الكود والأداء (Best Practices).
-    4. إذا كان الكود ممتازاً، اذكر ذلك باختصار.
-    """
-
-    response = client.models.generate_content(
-        model="gemini-2.5-flash",
-        contents=prompt,
-    )
-    return response.text
-
-
-def main():
-    print("🚀 Script started...")
-
-    if not GITHUB_TOKEN or not GEMINI_API_KEY:
-        print(
-            "❌ Error: Missing GITHUB_TOKEN or GEMINI_API_KEY environment variables."
-        )
-        return
-
-    auth = Auth.Token(GITHUB_TOKEN)
-    g = Github(auth=auth)
-    repo = g.get_repo(REPO_NAME)
-    gemini_client = genai.Client(api_key=GEMINI_API_KEY)
-
-    pulls = repo.get_pulls(state="open")
-
-    if pulls.totalCount == 0:
-        print("No open Pull Requests found.")
-        return
-
-    for pr in pulls:
-        print(f"🔍 Reviewing PR #{pr.number}: {pr.title}")
-        diff_text = get_pr_diff(pr)
-
-        if not diff_text.strip():
-            print(f"⚠️ No code changes found in PR #{pr.number}, skipping.")
-            continue
-
-        review_comment = review_code_with_gemini(
-            gemini_client, pr.title, pr.body, diff_text
-        )
-        pr.create_issue_comment(
-            f"## 🤖 مراجعة الذكاء الاصطناعي (AI Code Review)\n\n{review_comment}"
-        )
-        print(f"✅ Successfully posted review on PR #{pr.number}")
-
-
-if __name__ == "__main__":
-    main()
+      - name: Run AI Reviewer
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_TOKEN_KEY }}
+        run: python main.py
