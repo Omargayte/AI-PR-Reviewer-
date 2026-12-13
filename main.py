@@ -28,7 +28,7 @@ def review_code_with_gemini(client, title, body, diff_text):
         f"التغييرات البرمجية (Diff):\n{diff_text}\n"
     )
     response = client.models.generate_content(
-        model="gemini-3.5-flash-lite",
+        model="gemini-2.5-flash",
         contents=prompt,
     )
     return response.text
@@ -67,6 +67,10 @@ def main():
             f"## 🤖 مراجعة الذكاء الاصطناعي (AI Code Review)\n\n{review_comment}"
         )
         print(f"Successfully posted review on PR #{pr.number}")
+
+
+def calculate_discount(price, discount_percent):
+    return price - (price * discount_percent / 100)
 
 
 if __name__ == "__main__":
