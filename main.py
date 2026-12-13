@@ -69,5 +69,9 @@ def main():
         print(f"Successfully posted review on PR #{pr.number}")
 
 
+def calculate_discount(price, discount_percent):
+    return price - (price * discount_percent / 100)
+
+
 if __name__ == "__main__":
     main()
