@@ -28,7 +28,7 @@ def review_code_with_gemini(client, title, body, diff_text):
         f"التغييرات البرمجية (Diff):\n{diff_text}\n"
     )
     response = client.models.generate_content(
-        model="gemini-2.5-flash",
+        model="gemini-3.5-flash-lite",
         contents=prompt,
     )
     return response.text
